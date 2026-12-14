@@ -1,0 +1,14 @@
+{
+  "name": "ShopManager — Gestion de boutique",
+  "short_name": "ShopManager",
+  "description": "Gestion de boutique, caisse et stock hors ligne.",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f5f7fb",
+  "theme_color": "#102c57",
+  "icons": [
+    { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

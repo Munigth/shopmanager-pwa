@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#102c57">
+  <meta name="description" content="Gérez votre boutique, vos ventes et votre stock, même hors ligne.">
+  <title>ShopManager — Gestion de boutique</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./app.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="./" aria-label="ShopManager, accueil">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M4 9.5h16l-1.3 10H5.3L4 9.5Z"/><path d="M8 9.5V7a4 4 0 0 1 8 0v2.5"/><path d="M9 13v3m6-3v3"/></svg>
+        </span>
+        <span>ShopManager<small>Gestion de boutique</small></span>
+      </a>
+      <div class="store-card">
+        <span class="store-dot"></span>
+        <div><strong id="store-name">Ma boutique</strong><small id="manager-name">Espace de gestion</small></div>
+      </div>
+      <nav class="main-nav" aria-label="Navigation principale">
+        <button class="nav-link active" data-view="home"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg><span>Accueil</span></button>
+        <button class="nav-link" data-view="products"><svg viewBox="0 0 24 24"><path d="m12 3 8.5 4.5v9L12 21l-8.5-4.5v-9L12 3Z"/><path d="m3.8 7.7 8.2 4.5 8.2-4.5M12 12.2V21"/></svg><span>Produits</span></button>
+        <button class="nav-link" data-view="sales"><svg viewBox="0 0 24 24"><path d="M4 4h2l2.2 11.2a2 2 0 0 0 2 1.6h7.4a2 2 0 0 0 2-1.6L21 8H7"/><circle cx="10" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg><span>Ventes</span></button>
+        <button class="nav-link" data-view="stock"><svg viewBox="0 0 24 24"><path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5v-9Z"/><path d="M4.5 7.8 12 12l7.5-4.2M12 12v8.5"/><path d="M8 5.2 16 10"/></svg><span>Stock</span></button>
+        <button class="nav-link" data-view="reports"><svg viewBox="0 0 24 24"><path d="M4 20V4m0 16h17"/><rect x="7" y="12" width="3.5" height="5" rx="1"/><rect x="13" y="8" width="3.5" height="9" rx="1"/><rect x="19" y="5" width="2" height="12" rx="1"/></svg><span>Rapports</span></button>
+      </nav>
+      <div class="sidebar-bottom">
+        <button class="nav-link" data-view="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.2 1-1.5 2.6-1.5-.6a8 8 0 0 1-1.6.9l-.3 1.6h-3l-.3-1.6a8 8 0 0 1-1.6-.9l-1.5.6-1.5-2.6 1.2-1a7 7 0 0 1 0-1.9l-1.2-1 1.5-2.6 1.5.6a8 8 0 0 1 1.6-.9l.3-1.6h3l.3 1.6a8 8 0 0 1 1.6.9l1.5-.6 1.5 2.6-1.2 1a7 7 0 0 1 0 1.9Z"/></svg><span>Réglages</span></button>
+        <div class="offline-label"><span class="online-dot"></span> Données sur cet appareil</div>
+      </div>
+    </aside>
+    <main class="main-area">
+      <header class="topbar">
+        <div><span class="eyebrow" id="today-label"></span><h1 id="page-title">Vue d’ensemble</h1></div>
+        <div class="top-actions">
+          <span class="connection-badge"><span></span> Hors ligne disponible</span>
+          <button id="install-button" class="button button-outline install-button" hidden>Installer</button>
+          <button class="avatar-button" data-view="settings" aria-label="Ouvrir les réglages"><span id="avatar-initials">SM</span></button>
+        </div>
+      </header>
+      <div id="notice" class="notice" role="status" aria-live="polite"></div>
+      <section id="content" class="content" aria-live="polite"></section>
+      <footer class="site-footer">
+        <span>ShopManager <span class="footer-divider">·</span> Gestion locale</span>
+
+      </footer>
+    </main>
+  </div>
+  <div id="lock-screen" class="lock-screen" hidden></div>
+  <dialog id="modal" class="modal"></dialog>
+  <script src="./app.js" defer></script>
+</body>
+</html>
