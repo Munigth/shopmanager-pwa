@@ -12,13 +12,14 @@ ShopManager est une application web progressive (PWA) de gestion de boutique. El
 | `manifest.webmanifest` | Métadonnées de la PWA utilisées par le navigateur pour l’installation, son nom, son icône et son affichage. |
 | `service-worker.js` | Met en cache les fichiers de l’application pour permettre son ouverture hors ligne après une première visite. |
 | `icon.svg` | Icône vectorielle simple de ShopManager, utilisée par le navigateur et la PWA. |
+| `icons/` | Icônes PNG (192, 512 et maskable) exigées par Chrome pour installer l’application. |
 
 ## Publication gratuite avec GitHub Pages
 
 GitHub Pages héberge gratuitement un site statique en HTTPS. Pour ce mode gratuit, le dépôt doit être public. Le code de l’application deviendra donc public, mais les données de boutique enregistrées dans le navigateur ne sont pas publiées.
 
 1. Connectez-vous à [GitHub](https://github.com/) et créez un dépôt public, par exemple `shopmanager-pwa`.
-2. À la racine du dépôt, téléversez les six fichiers listés ci-dessus. `index.html` doit être directement à la racine, pas dans un sous-dossier.
+2. À la racine du dépôt, téléversez les fichiers listés ci-dessus (dont le dossier `icons`). `index.html` doit être directement à la racine, pas dans un sous-dossier.
 3. Validez l’envoi avec **Commit changes**.
 4. Ouvrez **Settings → Pages**.
 5. Dans **Build and deployment**, choisissez **Deploy from a branch**, la branche `main` et le dossier `/(root)`, puis cliquez sur **Save**.
@@ -48,7 +49,7 @@ Ouvrez ensuite <http://localhost:8000/pwa_test/>. `localhost` convient au test s
 
 ## Mettre à jour la version publiée
 
-Téléversez les fichiers modifiés dans le dépôt et validez les changements. Lorsqu’une nouvelle version de l’application doit être diffusée, changez également la valeur de `CACHE_NAME` dans `service-worker.js` (par exemple de `shopmanager-v1` à `shopmanager-v2`). Cela permet au navigateur de remplacer les fichiers mis en cache.
+Téléversez les fichiers modifiés dans le dépôt et validez les changements. Lorsqu’une nouvelle version de l’application doit être diffusée, changez également la valeur de `CACHE_NAME` dans `service-worker.js` (par exemple de `shopmanager-v2` à `shopmanager-v3`). Cela permet au navigateur de remplacer les fichiers mis en cache.
 
 ## Données et limites de sécurité
 

@@ -18,6 +18,7 @@ let currentView = "home";
 let cart = {};
 let installPrompt = null;
 let inactivityTimer = null;
+let lastActivity = Date.now();
 let noticeTimer = null;
 let storageProblem = "";
 let state = loadState();
@@ -46,6 +47,25 @@ function loadState() {
     storageProblem = error.message || "Les données locales sont illisibles.";
     return emptyState();
   }
+}
+
+function resizeImage(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const image = new Image();
+    image.onload = () => {
+      const max = 480;
+      const ratio = Math.min(1, max / Math.max(image.width, image.height));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(image.width * ratio));
+      canvas.height = Math.max(1, Math.round(image.height * ratio));
+      canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
+      URL.revokeObjectURL(url);
+      resolve(canvas.toDataURL("image/jpeg", 0.72));
+    };
+    image.onerror = () => { URL.revokeObjectURL(url); reject(new Error("Image illisible.")); };
+    image.src = url;
+  });
 }
 
 function clone(value) {
@@ -87,8 +107,15 @@ function notify(message, type) {
   const notice = document.querySelector("#notice");
   notice.textContent = message;
   notice.className = `notice show${type === "error" ? " error" : ""}`;
+  try {
+    if (notice.matches(":popover-open")) notice.hidePopover();
+    notice.showPopover();
+  } catch (error) { /* navigateur sans popover : le message reste affiché en haut de page */ }
   clearTimeout(noticeTimer);
-  noticeTimer = setTimeout(() => { notice.className = "notice"; }, 3200);
+  noticeTimer = setTimeout(() => {
+    notice.className = "notice";
+    try { notice.hidePopover(); } catch (error) { /* ignoré */ }
+  }, type === "error" ? 5000 : 3200);
 }
 
 function updateIdentity() {
@@ -236,7 +263,7 @@ function renderSales() {
       <label class="form-label">Paiement<select id="sale-payment" class="select"><option${payment === "Espèces" ? " selected" : ""}>Espèces</option><option${payment === "Orange Money" ? " selected" : ""}>Orange Money</option><option${payment === "MTN MoMo" ? " selected" : ""}>MTN MoMo</option></select></label></div>
       <div class="cart-summary"><div class="summary-row"><span>Sous-total</span><strong>${formatMoney(subtotal)}</strong></div><div class="summary-row"><span>Remise</span><strong>− ${formatMoney(discount)}</strong></div><div class="summary-row total"><span>Total à payer</span><strong>${formatMoney(subtotal - discount)}</strong></div><button class="button full-width" data-action="checkout"${cartItems.length ? "" : " disabled"}>Valider la vente</button></div>
     </div></aside></div>
-    <article class="panel table-panel" style="margin-top:16px"><div class="panel-heading"><h3>Ventes récentes</h3><span class="cell-sub">Les 5 dernières transactions</span></div>${recentSalesTable()}</article>`;
+    <article class="panel table-panel" style="margin-top:16px"><div class="panel-heading"><h3>Ventes récentes</h3><button class="text-button" data-action="all-sales">Toutes les ventes</button></div>${recentSalesTable()}</article>`;
 }
 
 function recentSalesTable() {
@@ -308,7 +335,7 @@ function renderSettings() {
     <section class="settings-grid">
       <article class="panel settings-card"><h3>Informations de la boutique</h3><p>Le nom et le prénom du gérant apparaissent dans votre espace.</p><form id="profile-form" class="settings-form"><label class="form-label">Nom de la boutique<input class="field" name="store" maxlength="60" required value="${escapeHtml(state.settings.store)}"></label><label class="form-label">Prénom du gérant<input class="field" name="manager" maxlength="40" required value="${escapeHtml(state.settings.manager)}"></label><button class="button" type="submit">Enregistrer les informations</button></form></article>
       <article class="panel settings-card"><h3>Verrouillage par code PIN</h3><p>${state.settings.pinEnabled ? "Le code est demandé à l’ouverture et après deux minutes d’inactivité." : "Le verrouillage par code PIN est désactivé."}</p><form id="pin-form" class="settings-form"><label class="form-label">Ancien code PIN<input class="field" name="oldPin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="current-password" required></label><label class="form-label">${state.settings.pinEnabled ? "Nouveau code PIN (laisser vide pour désactiver)" : "Nouveau code PIN (4 chiffres)"}<input class="field" name="newPin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="new-password"></label><button class="button button-outline" type="submit">${state.settings.pinEnabled ? "Modifier le code" : "Activer le code"}</button></form></article>
-      <article class="panel settings-card"><h3>Sauvegarde et restauration</h3><p>Exportez les données du catalogue, des ventes et des codes-barres dans un fichier JSON. Les photos ne sont pas incluses.</p><div class="settings-actions"><button class="button button-outline" data-action="export-backup">Télécharger la sauvegarde</button><button class="button button-outline" data-action="import-backup">Importer un fichier JSON</button><input id="backup-file" type="file" accept=".json,application/json" hidden></div></article>
+      <article class="panel settings-card"><h3>Sauvegarde et restauration</h3><p>Exportez les données du catalogue, des ventes et des codes-barres dans un fichier JSON. Les photos (réduites) sont incluses.</p><div class="settings-actions"><button class="button button-outline" data-action="export-backup">Télécharger la sauvegarde</button><button class="button button-outline" data-action="import-backup">Importer un fichier JSON</button><input id="backup-file" type="file" accept=".json,application/json" hidden></div></article>
       <article class="panel settings-card"><h3>Export au format CSV</h3><p>Téléchargez un fichier séparé pour le catalogue, les ventes ou les mouvements de stock. Les fichiers utilisent le séparateur point-virgule et s’ouvrent dans un tableur. Les photos et le code PIN ne sont pas exportés.</p><div class="settings-actions"><button class="button button-outline" data-action="export-products-csv">Produits CSV</button><button class="button button-outline" data-action="export-sales-csv">Ventes CSV</button><button class="button button-outline" data-action="export-movements-csv">Mouvements CSV</button></div></article>
       <article class="panel settings-card"><h3>Verrouillage et stockage</h3><p>Vos données restent dans le stockage local de ce navigateur. Elles ne sont ni synchronisées ni chiffrées.</p><div class="security-note">Le code PIN limite l’accès à l’interface sur cet appareil, mais ne remplace pas un compte sécurisé ni une sauvegarde externe. Gardez une copie JSON à jour.</div><div class="settings-actions"><button class="button button-outline" data-action="forgot-pin">Réinitialiser l’application</button><button class="button button-outline" data-action="install-app">Installer l’application</button></div></article>
     </section>`;
@@ -334,8 +361,19 @@ function productForm(product) {
     <label class="form-label">Prix d’achat (FCFA)<input class="field" name="cost" type="number" min="0" step="1" required value="${escapeHtml(current.cost)}"></label>
     <label class="form-label">Quantité en stock<input class="field" name="stock" type="number" min="0" step="1" required value="${escapeHtml(current.stock)}"></label>
     <label class="form-label">Seuil d’alerte<input class="field" name="threshold" type="number" min="0" step="1" required value="${escapeHtml(current.threshold)}"></label>
-    <label class="form-label span-two">Photo (facultative)<input class="field" name="photoFile" type="file" accept="image/*" capture="environment"></label>
+    <label class="form-label span-two">Photo (facultative)<input class="field" name="photoFile" type="file" accept="image/*"></label>
   </form>`, `<button class="button button-outline" data-action="close-modal">Annuler</button><button class="button" type="submit" form="product-form">Enregistrer</button>`);
+}
+
+function allSalesTable(day) {
+  const sales = [...state.sales].filter((sale) => !day || localDay(sale.date) === day).sort((a, b) => new Date(b.date) - new Date(a.date));
+  if (!sales.length) return emptyStateMarkup("Aucune vente", day ? "Aucune vente à cette date." : "Les ventes validées apparaîtront ici.");
+  return `<div class="table-wrap"><table><thead><tr><th>Référence</th><th>Date</th><th>Paiement</th><th>Total</th><th></th></tr></thead><tbody>${sales.map((sale) => `<tr class="${sale.cancelled ? "cancelled-row" : ""}" data-sale-id="${escapeHtml(sale.id)}" tabindex="0"><td><strong>${escapeHtml(sale.reference)}</strong></td><td>${formatDate(sale.date)}</td><td>${escapeHtml(sale.payment)}</td><td class="mono">${formatMoney(sale.total)}</td><td><span class="status ${sale.cancelled ? "cancelled" : ""}">${sale.cancelled ? "Annulée" : "Détail"}</span></td></tr>`).join("")}</tbody></table></div>`;
+}
+
+function openAllSales() {
+  openModal("Toutes les ventes", `<label class="form-label">Filtrer par date<input id="all-sales-date" class="field" type="date"></label><div id="all-sales-list">${allSalesTable("")}</div>`,
+    `<button class="button" data-action="close-modal">Fermer</button>`);
 }
 
 function openSaleDetail(saleId) {
@@ -343,7 +381,7 @@ function openSaleDetail(saleId) {
   if (!sale) return;
   const items = sale.items.map((item) => `<tr><td>${escapeHtml(item.name)}</td><td>${item.quantity}</td><td>${formatMoney(item.price)}</td><td>${formatMoney(item.quantity * item.price)}</td></tr>`).join("");
   const body = `<p class="modal-copy">${escapeHtml(sale.reference)} · ${formatDate(sale.date)} · ${escapeHtml(sale.payment)}</p><div class="table-wrap"><table><thead><tr><th>Article</th><th>Qté</th><th>Prix</th><th>Total</th></tr></thead><tbody>${items}</tbody></table></div><div class="cart-summary"><div class="summary-row"><span>Sous-total</span><strong>${formatMoney(sale.subtotal)}</strong></div><div class="summary-row"><span>Remise</span><strong>− ${formatMoney(sale.discount)}</strong></div><div class="summary-row total"><span>Total</span><strong>${formatMoney(sale.total)}</strong></div>${sale.cancelled ? '<span class="status cancelled">Vente annulée</span>' : ""}</div>`;
-  const footer = `${sale.cancelled ? "" : `<button class="button button-danger" data-action="cancel-sale" data-id="${escapeHtml(sale.id)}">Annuler la vente</button>`}<button class="button button-outline" data-action="share-receipt" data-id="${escapeHtml(sale.id)}">Partager le reçu</button><button class="button" data-action="close-modal">Fermer</button>`;
+  const footer = `${sale.cancelled ? "" : `<button class="button button-danger" data-action="cancel-sale" data-id="${escapeHtml(sale.id)}">Annuler la vente</button>`}<button class="button button-outline" data-action="share-receipt" data-id="${escapeHtml(sale.id)}">Partager le reçu</button><a class="button button-outline" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(receiptText(sale))}">WhatsApp</a><a class="button button-outline" href="sms:?&body=${encodeURIComponent(receiptText(sale))}">SMS</a><a class="button button-outline" href="mailto:?subject=${encodeURIComponent(`Reçu ${sale.reference} — ${state.settings.store || "Ma boutique"}`)}&body=${encodeURIComponent(receiptText(sale))}">E-mail</a><button class="button" data-action="close-modal">Fermer</button>`;
   openModal("Détail de la vente", body, footer);
 }
 
@@ -487,11 +525,8 @@ function saveProduct(form) {
     }
   };
   if (file && file.size) {
-    if (!file.type.startsWith("image/") || file.size > 2 * 1024 * 1024) return notify("Choisissez une image de moins de 2 Mo.", "error");
-    const reader = new FileReader();
-    reader.onload = () => finish(String(reader.result));
-    reader.onerror = () => notify("La photo n’a pas pu être lue.", "error");
-    reader.readAsDataURL(file);
+    if (!file.type.startsWith("image/") || file.size > 15 * 1024 * 1024) return notify("Choisissez une image de moins de 15 Mo.", "error");
+    resizeImage(file).then(finish).catch(() => notify("La photo n’a pas pu être lue.", "error"));
   } else {
     finish(String(data.get("photo") || existing?.photo || ""));
   }
@@ -698,6 +733,7 @@ function renderLock() {
 }
 
 function unlock() {
+  lastActivity = Date.now();
   lockScreen.hidden = true;
   lockScreen.innerHTML = "";
   armInactivityTimer();
@@ -773,10 +809,12 @@ function stopScanner() {
 async function handleSubmit(event) {
   const form = event.target;
   if (!(form instanceof HTMLFormElement)) return;
-  if (form.id === "product-form") {
+  // form.id peut être masqué par un champ <input name="id"> : on lit l'attribut
+  const formId = form.getAttribute("id");
+  if (formId === "product-form") {
     event.preventDefault();
     saveProduct(form);
-  } else if (form.id === "restock-form") {
+  } else if (formId === "restock-form") {
     event.preventDefault();
     const data = new FormData(form);
     const quantity = Number(data.get("quantity"));
@@ -793,7 +831,7 @@ async function handleSubmit(event) {
     } catch (error) {
       notify(`Impossible d’enregistrer le mouvement : ${error.message}`, "error");
     }
-  } else if (form.id === "profile-form") {
+  } else if (formId === "profile-form") {
     event.preventDefault();
     const data = new FormData(form);
     const next = clone(state);
@@ -806,7 +844,7 @@ async function handleSubmit(event) {
     } catch (error) {
       notify(`Impossible d’enregistrer les réglages : ${error.message}`, "error");
     }
-  } else if (form.id === "pin-form") {
+  } else if (formId === "pin-form") {
     event.preventDefault();
     const data = new FormData(form);
     const oldPin = String(data.get("oldPin") || "");
@@ -839,7 +877,7 @@ async function handleSubmit(event) {
     } catch (error) {
       notify(`Impossible d’enregistrer le code : ${error.message}`, "error");
     }
-  } else if (form.id === "setup-form") {
+  } else if (formId === "setup-form") {
     event.preventDefault();
     const data = new FormData(form);
     const pin = String(data.get("pin"));
@@ -856,7 +894,7 @@ async function handleSubmit(event) {
     } catch (error) {
       notify(`Impossible de créer l’espace : ${error.message}`, "error");
     }
-  } else if (form.id === "unlock-form") {
+  } else if (formId === "unlock-form") {
     event.preventDefault();
     const pin = String(new FormData(form).get("pin") || "");
     if (state.security.lockedUntil > Date.now()) return renderLock();
@@ -895,7 +933,7 @@ async function handleSubmit(event) {
       const errorNode = document.querySelector("#lock-error");
       if (errorNode) errorNode.textContent = `Impossible d’enregistrer la tentative : ${error.message}`;
     }
-  } else if (form.id === "barcode-form") {
+  } else if (formId === "barcode-form") {
     event.preventDefault();
     addByBarcode(String(new FormData(form).get("barcode") || ""));
   }
@@ -942,6 +980,7 @@ function handleClick(event) {
     render();
   }
   if (action === "checkout") checkout();
+  if (action === "all-sales") openAllSales();
   if (action === "restock") restockProduct(selectedId);
   if (action === "open-scanner") startScanner();
   if (action === "scan-product-barcode") startScanner('#product-form input[name="barcode"]');
@@ -992,6 +1031,10 @@ function handleInput(event) {
       if (replacement.setSelectionRange && focused === "product-search") replacement.setSelectionRange(value.length, value.length);
     }
   }
+  if (event.target.id === "all-sales-date") {
+    const list = document.querySelector("#all-sales-list");
+    if (list) list.innerHTML = allSalesTable(event.target.value);
+  }
   if (event.target.id === "sale-search") {
     const value = event.target.value;
     render();
@@ -1019,14 +1062,12 @@ function handleChange(event) {
   }
   if (event.target.name === "photoFile" && event.target.files?.[0]) {
     const file = event.target.files[0];
-    if (!file.type.startsWith("image/") || file.size > 2 * 1024 * 1024) return notify("Choisissez une image de moins de 2 Mo.", "error");
-    const reader = new FileReader();
-    reader.onload = () => {
+    if (!file.type.startsWith("image/") || file.size > 15 * 1024 * 1024) return notify("Choisissez une image de moins de 15 Mo.", "error");
+    resizeImage(file).then((photo) => {
       const hidden = document.querySelector('#product-form input[name="photo"]');
-      if (hidden) hidden.value = String(reader.result);
+      if (hidden) hidden.value = photo;
       notify("Photo prête à être enregistrée.");
-    };
-    reader.readAsDataURL(file);
+    }).catch(() => notify("La photo n’a pas pu être lue.", "error"));
   }
 }
 
@@ -1058,9 +1099,20 @@ document.addEventListener("keydown", (event) => {
 });
 ["pointerdown", "keydown", "touchstart"].forEach((eventName) => {
   document.addEventListener(eventName, () => {
-    if (lockScreen.hidden) armInactivityTimer();
+    if (lockScreen.hidden) { lastActivity = Date.now(); armInactivityTimer(); }
   }, { passive: true });
 });
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && lockScreen.hidden && state.settings.pinEnabled && state.settings.pinHash &&
+    Date.now() - lastActivity >= LOCK_DELAY) lockApp();
+});
+function updateConnection() {
+  const text = document.querySelector("#connection-text");
+  if (text) text.textContent = navigator.onLine ? "En ligne" : "Hors ligne";
+}
+window.addEventListener("online", updateConnection);
+window.addEventListener("offline", updateConnection);
+updateConnection();
 window.addEventListener("beforeinstallprompt", (event) => {
   event.preventDefault();
   installPrompt = event;

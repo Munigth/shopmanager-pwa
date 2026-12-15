@@ -39,12 +39,12 @@
       <header class="topbar">
         <div><span class="eyebrow" id="today-label"></span><h1 id="page-title">Vue d’ensemble</h1></div>
         <div class="top-actions">
-          <span class="connection-badge"><span></span> Hors ligne disponible</span>
+          <span class="connection-badge"><span></span><em id="connection-text">Hors ligne disponible</em></span>
           <button id="install-button" class="button button-outline install-button" hidden>Installer</button>
           <button class="avatar-button" data-view="settings" aria-label="Ouvrir les réglages"><span id="avatar-initials">SM</span></button>
         </div>
       </header>
-      <div id="notice" class="notice" role="status" aria-live="polite"></div>
+      <div id="notice" class="notice" role="status" aria-live="polite" popover="manual"></div>
       <section id="content" class="content" aria-live="polite"></section>
       <footer class="site-footer">
         <span>ShopManager <span class="footer-divider">·</span> Gestion locale</span>
